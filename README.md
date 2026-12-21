@@ -12,16 +12,24 @@ Made with Claude Code sessions in mind: Claude Code's output (your messages,
 tool calls, results, diffs, menus) is coloured so it reads well on a small
 screen.
 
-```
-┌ 1 api      │ 2 docs     │ 3 ~        ┐  tab strip: tap a tab to show it
-│ ● claude   │ bash       │ bash 4m    │  ● live, or how long it's been idle
-│ ❯ fix the failing test                │
-│ ● Bash(go test ./...)                 │  the shown tab, coloured
-│   ⎿  ok  pkg 0.1s                     │
-│▌ api : claude ●                  wrap │  status
-│ ≡   S-Tab   ⏎   ^C   wrap   ✕          │  konsole-attach keys
-└ ⌨ ESC TAB CTRL ALT ↑ ↓ ← →            ┘  Termux keys (⌨ = phone keyboard)
-```
+<table>
+<tr>
+<td><img src="docs/claude.png" width="200" alt="A Claude Code tab: tool calls, a failing test in red, a diff, the input box"></td>
+<td><img src="docs/permission.png" width="200" alt="A permission prompt, the selected option highlighted"></td>
+<td><img src="docs/menu.png" width="200" alt="The menu over a tab"></td>
+<td><img src="docs/keyboard.png" width="200" alt="Typing: the key bar above Termux's key row and the phone keyboard"></td>
+</tr>
+<tr>
+<td>A Claude Code tab</td>
+<td>Permission prompt</td>
+<td>Menu (≡)</td>
+<td>With the keyboard up</td>
+</tr>
+</table>
+
+Top: every tab, tap one to show it (● live, or how long it has been idle).
+Bottom: the status line and the key bar (≡ menu, S-Tab, ⏎, ^C, ✕ quit);
+with the keyboard up, Termux's own key row sits under it.
 
 ## Desktop
 
