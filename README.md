@@ -98,7 +98,7 @@ if ! pgrep -x ssh >/dev/null 2>&1; then
 fi
 ```
 
-Opening Termux then shows your tabs; quitting (≡ → q) closes Termux. A second
+Opening Termux then shows your tabs; ✕ quits and closes Termux. A second
 Termux session (left drawer → +) gives a plain shell while one is connected.
 
 ### Connection settings
@@ -132,8 +132,8 @@ notices (the screen grows when the keyboard hides) and switches its bar:
 
 | Keyboard | konsole-attach's key bar |
 |---|---|
-| up | ≡ S-Tab ⏎ ^C (Termux's row adds ESC TAB CTRL ALT and arrows) |
-| hidden | ⌨ ≡ Esc S-Tab ↑ ↓ ⏎ ^C |
+| up | ≡ S-Tab ⏎ ^C ✕ (Termux's row adds ESC TAB CTRL ALT and arrows) |
+| hidden | ⌨ ≡ Esc S-Tab ↑ ↓ ⏎ ^C ✕ |
 
 ⌨ stops konsole-attach from taking taps for a moment, so your next tap
 reaches Termux and opens the keyboard.
@@ -160,7 +160,7 @@ konsole-attach then shows only the keys Termux's row lacks.
 | tap `paused ↓N` in the status bar | back to the bottom |
 | ≡, F2 or Ctrl-] | menu |
 | `wrap` / `pan` on the right of the status line | switch between them |
-| ≡ → q | quit |
+| ✕, or ≡ → q | quit |
 | anything else | typed into the shown tab, Ctrl-C included |
 
 Menu: **c** connection settings, **n / p** next / previous tab, **r** reload

@@ -41,24 +41,24 @@ type hit struct {
 
 type keyButton struct{ label, action string }
 
-// Actions starting with "send:" type their bytes into the tab. Quit and
-// wrap / pan live in the menu and the status line, not here.
+// Actions starting with "send:" type their bytes into the tab. Wrap / pan
+// lives in the status line, not here.
 var keyBar = []keyButton{
 	{"≡", "menu"}, {"Esc", "send:\x1b"}, {"Tab", "send:\t"}, {"S-Tab", "send:\x1b[Z"},
-	{"↑", "send:\x1b[A"}, {"↓", "send:\x1b[B"}, {"⏎", "send:\r"}, {"^C", "send:\x03"},
+	{"↑", "send:\x1b[A"}, {"↓", "send:\x1b[B"}, {"⏎", "send:\r"}, {"^C", "send:\x03"}, {"✕", "quit"},
 }
 
 // termuxBar holds only the keys that Termux's own key row lacks. That row
 // shows only with the phone keyboard.
 var termuxBar = []keyButton{
-	{"≡", "menu"}, {"S-Tab", "send:\x1b[Z"}, {"⏎", "send:\r"}, {"^C", "send:\x03"},
+	{"≡", "menu"}, {"S-Tab", "send:\x1b[Z"}, {"⏎", "send:\r"}, {"^C", "send:\x03"}, {"✕", "quit"},
 }
 
 // termuxNoKbdBar is for Termux with the keyboard (and so its key row)
 // hidden: keys to answer prompts and menus, and ⌨ to bring the keyboard back.
 var termuxNoKbdBar = []keyButton{
 	{"⌨", "kbd"}, {"≡", "menu"}, {"Esc", "send:\x1b"}, {"S-Tab", "send:\x1b[Z"},
-	{"↑", "send:\x1b[A"}, {"↓", "send:\x1b[B"}, {"⏎", "send:\r"}, {"^C", "send:\x03"},
+	{"↑", "send:\x1b[A"}, {"↓", "send:\x1b[B"}, {"⏎", "send:\r"}, {"^C", "send:\x03"}, {"✕", "quit"},
 }
 
 type App struct {
