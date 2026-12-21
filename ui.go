@@ -242,7 +242,7 @@ func (a *App) wrapMode() bool {
 	if a.wrapSet {
 		return a.wrapOn
 	}
-	return a.cols > a.scr.w
+	return a.cols > a.scr.w-1
 }
 
 func (a *App) toggleWrap() {
@@ -266,7 +266,7 @@ func (a *App) action(act string) {
 	case act == "panl":
 		a.panX = max(0, a.panX-a.scr.w/2)
 	case act == "panr":
-		a.panX = min(max(0, a.cols-a.scr.w), a.panX+a.scr.w/2)
+		a.panX = min(max(0, a.cols-(a.scr.w-1)), a.panX+a.scr.w/2)
 	case act == "reload":
 		a.nextList = time.Time{}
 	case act == "quit":
@@ -606,6 +606,9 @@ func (a *App) drawAttached(cv *Canvas) {
 	a.hitTop = tabRows
 	defer func() { a.hitTop = 0 }()
 	w, h := cv.w, cv.h
+	// Text keeps off the last column: some clients (Termux at some font
+	// sizes) report one column more than fully fits on the screen.
+	cw := max(1, w-1)
 	contentRows := h - 1
 	if a.touch() {
 		contentRows -= keyRows
@@ -622,7 +625,7 @@ func (a *App) drawAttached(cv *Canvas) {
 	var content []srow
 	for _, l := range highlight(src, claude) {
 		if wrapOn {
-			content = append(content, wrapStyled(l, w)...)
+			content = append(content, wrapStyled(l, cw)...)
 		} else {
 			content = append(content, srow{l, 0, len(l.r), 0})
 		}
@@ -632,7 +635,7 @@ func (a *App) drawAttached(cv *Canvas) {
 	start := max(0, end-contentRows)
 	maxX := 0
 	if !wrapOn {
-		maxX = max(0, a.cols-w)
+		maxX = max(0, a.cols-cw)
 		a.panX = min(a.panX, maxX)
 	}
 	for y := 0; y < contentRows && start+y < end; y++ {
@@ -640,7 +643,7 @@ func (a *App) drawAttached(cv *Canvas) {
 		if !wrapOn {
 			skip = a.panX
 		}
-		cv.Styled(y, 0, content[start+y], skip, 0)
+		cv.Styled(y, 0, content[start+y], skip, cw)
 	}
 	if !wrapOn {
 		// Pan by tapping: the left quarter of the content moves left, the
