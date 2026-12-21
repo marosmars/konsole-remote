@@ -46,7 +46,7 @@ const (
 
 var (
 	reShellPrompt = regexp.MustCompile(`^([\w.-]+@[\w.-]+)(:)([^$#]*)([$#]) ?`)
-	reErr         = regexp.MustCompile(`(?i)\b(error|fatal|failed|failure|panic|traceback|denied)\b`)
+	reErr         = regexp.MustCompile(`(?i)\b(error|fatal|fail|failed|failure|panic|traceback|denied)\b`)
 	reWarn        = regexp.MustCompile(`(?i)\bwarn(ing)?\b`)
 	reTool        = regexp.MustCompile(`^● ([A-Z][\w]*)\(`)
 	reSummary     = regexp.MustCompile(`^\s{1,3}(Read|Ran|Running|Reading|Searched|Searching|Wrote|Writing|Edited|Editing|Updated|Updating|Fetched|Fetching|Listed|Called|Calling) `)
