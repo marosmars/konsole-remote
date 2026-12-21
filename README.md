@@ -162,7 +162,8 @@ the tab list, **w** wrap / pan, **f** follow the bottom, **k** key bar on/off,
 
 **Wrap** (the default when a tab is wider than the phone) folds long lines to
 the phone's width, with a hanging indent. **Pan** keeps the exact layout and
-shows a phone-wide slice; tap ‹ or › at the edge to move.
+shows a phone-wide slice; tap the left or right quarter of the screen to move
+sideways (‹ › at the edges show there is more).
 
 ### Other clients
 

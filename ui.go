@@ -59,7 +59,8 @@ var termuxBar = []keyButton{
 // hidden: the common keys, and ⌨ to bring the keyboard back.
 var termuxNoKbdBar = []keyButton{
 	{"⌨", "kbd"}, {"≡", "menu"}, {"Esc", "send:\x1b"}, {"Tab", "send:\t"}, {"S-Tab", "send:\x1b[Z"},
-	{"↑", "send:\x1b[A"}, {"↓", "send:\x1b[B"}, {"⏎", "send:\r"}, {"^C", "send:\x03"}, {"✕", "quit"},
+	{"↑", "send:\x1b[A"}, {"↓", "send:\x1b[B"}, {"⏎", "send:\r"}, {"^C", "send:\x03"},
+	{"wrap", "wrap"}, {"✕", "quit"},
 }
 
 type App struct {
@@ -483,12 +484,27 @@ func (a *App) addHit(y, x0, x1 int, act string) {
 // with the label centred.
 const keyRows = 3
 
-// buttons draws a bar of equal, keyRows-high buttons whose top row is y.
+// buttons draws a bar of keyRows-high buttons whose top row is y. Each gets
+// room for its label plus padding, and the spare width is shared out, so
+// short labels (↑ ✕) don't crowd out long ones (S-Tab, wrap).
 func (a *App) buttons(cv *Canvas, y int, btns []keyButton) {
 	w := cv.w
-	x := 0
+	labels := 0
+	for _, b := range btns {
+		labels += width(b.label)
+	}
+	pad := 2 // columns around each label: less when the screen is narrow
+	for pad > 0 && labels+pad*len(btns) > w {
+		pad--
+	}
+	spare := max(0, w-labels-pad*len(btns))
+	x, used := 0, 0
 	for i, b := range btns {
-		x1 := (i + 1) * w / len(btns)
+		used += width(b.label) + pad
+		x1 := min(w, used+spare*(i+1)/len(btns))
+		if i == len(btns)-1 {
+			x1 = w
+		}
 		st := stKey1
 		if i%2 == 1 {
 			st = stKey2
@@ -634,14 +650,17 @@ func (a *App) drawAttached(cv *Canvas) {
 		cv.Styled(y, 0, content[start+y], skip, 0)
 	}
 	if !wrapOn {
+		// Pan by tapping: the left quarter of the content moves left, the
+		// right quarter right (phone clients don't send sideways swipes).
+		zone := max(2, w/4)
 		for y := 0; y < contentRows; y++ {
 			if a.panX > 0 {
 				cv.Text(y, 0, stAccent, "‹", 1)
-				a.addHit(y, 0, 2, "panl")
+				a.addHit(y, 0, zone, "panl")
 			}
 			if a.panX < maxX {
 				cv.Text(y, w-1, stAccent, "›", 1)
-				a.addHit(y, w-2, w, "panr")
+				a.addHit(y, w-zone, w, "panr")
 			}
 		}
 	}
