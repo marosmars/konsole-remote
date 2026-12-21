@@ -484,12 +484,20 @@ func (a *App) addHit(y, x0, x1 int, act string) {
 // with the label centred.
 const keyRows = 3
 
-// buttons draws a bar of equal, keyRows-high buttons whose top row is y.
+// buttons draws a bar of keyRows-high buttons whose top row is y. Widths
+// are nearly equal: a label longer than 3 columns gets a little more, so
+// "S-Tab" still fits on a narrow phone.
 func (a *App) buttons(cv *Canvas, y int, btns []keyButton) {
 	w := cv.w
-	x := 0
+	weight := func(b keyButton) int { return max(width(b.label), 3) + 2 }
+	total := 0
+	for _, b := range btns {
+		total += weight(b)
+	}
+	x, sum := 0, 0
 	for i, b := range btns {
-		x1 := (i + 1) * w / len(btns)
+		sum += weight(b)
+		x1 := sum * w / total
 		st := stKey1
 		if i%2 == 1 {
 			st = stKey2
