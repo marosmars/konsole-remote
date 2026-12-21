@@ -41,26 +41,24 @@ type hit struct {
 
 type keyButton struct{ label, action string }
 
-// Actions starting with "send:" type their bytes into the tab.
+// Actions starting with "send:" type their bytes into the tab. Quit and
+// wrap / pan live in the menu and the status line, not here.
 var keyBar = []keyButton{
 	{"≡", "menu"}, {"Esc", "send:\x1b"}, {"Tab", "send:\t"}, {"S-Tab", "send:\x1b[Z"},
 	{"↑", "send:\x1b[A"}, {"↓", "send:\x1b[B"}, {"⏎", "send:\r"}, {"^C", "send:\x03"},
-	{"wrap", "wrap"}, {"✕", "quit"},
 }
 
 // termuxBar holds only the keys that Termux's own key row lacks. That row
 // shows only with the phone keyboard.
 var termuxBar = []keyButton{
 	{"≡", "menu"}, {"S-Tab", "send:\x1b[Z"}, {"⏎", "send:\r"}, {"^C", "send:\x03"},
-	{"wrap", "wrap"}, {"✕", "quit"},
 }
 
 // termuxNoKbdBar is for Termux with the keyboard (and so its key row)
-// hidden: the common keys, and ⌨ to bring the keyboard back.
+// hidden: keys to answer prompts and menus, and ⌨ to bring the keyboard back.
 var termuxNoKbdBar = []keyButton{
-	{"⌨", "kbd"}, {"≡", "menu"}, {"Esc", "send:\x1b"}, {"Tab", "send:\t"}, {"S-Tab", "send:\x1b[Z"},
+	{"⌨", "kbd"}, {"≡", "menu"}, {"Esc", "send:\x1b"}, {"S-Tab", "send:\x1b[Z"},
 	{"↑", "send:\x1b[A"}, {"↓", "send:\x1b[B"}, {"⏎", "send:\r"}, {"^C", "send:\x03"},
-	{"wrap", "wrap"}, {"✕", "quit"},
 }
 
 type App struct {
@@ -392,6 +390,8 @@ func (a *App) menuKey(ev Event) {
 		a.mouseSeen = true
 	case "]":
 		a.send(menuKey)
+	case "t":
+		a.send("\t")
 	case "left":
 		a.action("panl")
 		a.mode = modeMenu
@@ -484,27 +484,12 @@ func (a *App) addHit(y, x0, x1 int, act string) {
 // with the label centred.
 const keyRows = 3
 
-// buttons draws a bar of keyRows-high buttons whose top row is y. Each gets
-// room for its label plus padding, and the spare width is shared out, so
-// short labels (↑ ✕) don't crowd out long ones (S-Tab, wrap).
+// buttons draws a bar of equal, keyRows-high buttons whose top row is y.
 func (a *App) buttons(cv *Canvas, y int, btns []keyButton) {
 	w := cv.w
-	labels := 0
-	for _, b := range btns {
-		labels += width(b.label)
-	}
-	pad := 2 // columns around each label: less when the screen is narrow
-	for pad > 0 && labels+pad*len(btns) > w {
-		pad--
-	}
-	spare := max(0, w-labels-pad*len(btns))
-	x, used := 0, 0
+	x := 0
 	for i, b := range btns {
-		used += width(b.label) + pad
-		x1 := min(w, used+spare*(i+1)/len(btns))
-		if i == len(btns)-1 {
-			x1 = w
-		}
+		x1 := (i + 1) * w / len(btns)
 		st := stKey1
 		if i%2 == 1 {
 			st = stKey2
@@ -671,29 +656,36 @@ func (a *App) drawAttached(cv *Canvas) {
 	if s := a.session(a.sid); s != nil {
 		title = s.Label()
 	}
+	// right side: [paused ↓N] [wrap|pan] chips, tappable; hints without touch
 	var info []string
 	if a.scroll > 0 {
 		info = append(info, fmt.Sprintf("paused ↓%d", a.scroll))
 	}
-	if wrapOn {
-		info = append(info, "wrap")
-	} else if maxX > 0 {
-		info = append(info, fmt.Sprintf("pan %d/%d", a.panX, maxX))
-	}
 	if !a.touch() {
 		info = append(info, "F1 tab  F2 menu")
+	}
+	mode := " wrap "
+	if !wrapOn {
+		mode = " pan "
+		if maxX > 0 {
+			mode = fmt.Sprintf(" pan %d/%d ", a.panX, maxX)
+		}
 	}
 	right := strings.Join(info, " ")
 	cv.Fill(y, 0, w, stBar)
 	cv.Text(y, 0, "\x1b[0;1;38;5;39;48;5;236m", "▌", 1)
-	x := cv.Text(y, 2, stBarB, title, max(1, w-width(right)-6))
+	x := cv.Text(y, 2, stBarB, title, max(1, w-width(right)-width(mode)-6))
 	if a.stateLabel(a.sid) == "● live" {
 		cv.Text(y, x+1, "\x1b[0;1;38;5;41;48;5;236m", "●", 1)
 	}
+	mx := w - width(mode)
+	cv.Text(y, mx, stKey2, mode, 0)
+	a.addHit(y, mx, w, "wrap")
 	if right != "" {
-		cv.Text(y, w-width(right)-1, stBar, right, 0)
+		rx := mx - width(right) - 1
+		cv.Text(y, rx, stBar, right, 0)
 		if a.scroll > 0 {
-			a.addHit(y, w-width(right)-1, w, "follow")
+			a.addHit(y, rx, mx, "follow")
 		}
 	}
 	if a.touch() {
@@ -703,14 +695,15 @@ func (a *App) drawAttached(cv *Canvas) {
 
 // menuTap maps a menu row to the key a tap on it presses.
 var menuTap = map[string]string{
-	"c": "c", "n p": "n", "r": "r", "w": "w", "f": "f", "k": "k", "]": "]", "Esc": "esc", "q": "q",
+	"c": "c", "n p": "n", "r": "r", "w": "w", "f": "f", "k": "k", "t": "t", "]": "]", "Esc": "esc", "q": "q",
 }
 
 var menuItems = [][2]string{
 	{"c", "connection settings (phone)"},
 	{"n p", "next / prev tab (F1: next)"}, {"r", "reload tab list"},
 	{"w", "wrap / pan"}, {"← →", "pan sideways"}, {"↑ ↓", "scroll"}, {"f", "follow bottom"},
-	{"k", "key bar on/off"}, {"]", "send ^] to the tab"}, {"Esc", "close this menu"}, {"q", "quit"},
+	{"k", "key bar on/off"}, {"t", "send Tab"}, {"]", "send ^] to the tab"}, {"Esc", "close this menu"},
+	{"q", "quit"},
 }
 
 // viaAddr is the desktop address the SSH client connected to.

@@ -28,8 +28,8 @@ screen.
 </table>
 
 Top: every tab, tap one to show it (● live, or how long it has been idle).
-Bottom: the status line and the key bar (≡ menu, S-Tab, ⏎, ^C, ✕ quit);
-with the keyboard up, Termux's own key row sits under it.
+Bottom: the status line, with a `wrap` / `pan` switch on the right, and the
+key bar; with the keyboard up, Termux's own key row sits under it.
 
 ## Desktop
 
@@ -98,7 +98,7 @@ if ! pgrep -x ssh >/dev/null 2>&1; then
 fi
 ```
 
-Opening Termux then shows your tabs; ✕ quits and closes Termux. A second
+Opening Termux then shows your tabs; quitting (≡ → q) closes Termux. A second
 Termux session (left drawer → +) gives a plain shell while one is connected.
 
 ### Connection settings
@@ -128,9 +128,15 @@ keyboard button in the left drawer turns the key row on or off; if it's gone,
 that brings it back.
 
 Termux shows its key row only while the phone keyboard is up. konsole-attach
-notices (the screen grows when the keyboard hides) and then shows a fuller
-bar: ⌨ ≡ Esc Tab S-Tab ↑ ↓ ⏎ ^C ✕. ⌨ stops konsole-attach from taking taps for
-a moment, so your next tap reaches Termux and opens the keyboard.
+notices (the screen grows when the keyboard hides) and switches its bar:
+
+| Keyboard | konsole-attach's key bar |
+|---|---|
+| up | ≡ S-Tab ⏎ ^C (Termux's row adds ESC TAB CTRL ALT and arrows) |
+| hidden | ⌨ ≡ Esc S-Tab ↑ ↓ ⏎ ^C |
+
+⌨ stops konsole-attach from taking taps for a moment, so your next tap
+reaches Termux and opens the keyboard.
 
 **Voice input:** Termux's terminal tells the keyboard it is a password-type
 field, so Gboard's microphone is off there. Swipe Termux's key row left: it
@@ -153,12 +159,13 @@ konsole-attach then shows only the keys Termux's row lacks.
 | vertical swipe | scroll; the view pauses while you're scrolled up |
 | tap `paused ↓N` in the status bar | back to the bottom |
 | ≡, F2 or Ctrl-] | menu |
-| ✕ | quit |
+| `wrap` / `pan` on the right of the status line | switch between them |
+| ≡ → q | quit |
 | anything else | typed into the shown tab, Ctrl-C included |
 
 Menu: **c** connection settings, **n / p** next / previous tab, **r** reload
 the tab list, **w** wrap / pan, **f** follow the bottom, **k** key bar on/off,
-**]** send a literal Ctrl-], **q** quit. Rows can be tapped.
+**t** send Tab, **]** send a literal Ctrl-], **q** quit. Rows can be tapped.
 
 **Wrap** (the default when a tab is wider than the phone) folds long lines to
 the phone's width, with a hanging indent. **Pan** keeps the exact layout and
