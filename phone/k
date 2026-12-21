@@ -1,0 +1,148 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# k: open the desktop's Konsole tabs (konsole-attach) from Termux.
+#
+# Settings live in ~/.config/konsole-remote.conf: the desktop user and its
+# addresses, tried in order (Wi-Fi and dock Ethernet, for example).
+# konsole-attach's menu item "c" exits with status 3, which opens the
+# settings screen here.
+
+CONF=~/.config/konsole-remote.conf
+KEY=~/.ssh/konsole
+SETTINGS=3 # konsole-attach's exit status for "open the settings"
+
+user=""
+hosts=()
+
+# valid: a user name, IP address or host name. Nothing a shell or ssh would
+# read as code or an option.
+valid() { [[ "$1" =~ ^[A-Za-z0-9._:%][A-Za-z0-9._:%@-]*$ ]]; }
+
+# load reads the config as data (key=value lines), never runs it.
+load() {
+  local k v
+  [ -f "$CONF" ] || return
+  while IFS='=' read -r k v; do
+    case "$k" in
+      user) valid "$v" && user=$v ;;
+      host) valid "$v" && hosts+=("$v") ;;
+      hosts) # older format: hosts="a b"
+        for v in ${v//\"/}; do valid "$v" && hosts+=("$v"); done ;;
+    esac
+  done < "$CONF"
+}
+
+save() {
+  mkdir -p "$(dirname "$CONF")"
+  {
+    echo "user=$user"
+    local h
+    for h in "${hosts[@]}"; do echo "host=$h"; done
+  } > "$CONF"
+}
+
+connect() {
+  local h rc=255
+  for h in "${hosts[@]}"; do
+    echo "Connecting to $user@$h…"
+    # HostKeyAlias: every address of the desktop shares one pinned host key,
+    # so adding an address doesn't trust a new key on first use.
+    ssh -i "$KEY" -l "$user" -o HostKeyAlias=konsole-desktop \
+      -o ConnectTimeout=3 -o ServerAliveInterval=15 -o StrictHostKeyChecking=accept-new \
+      -t -- "$h" termux
+    rc=$?
+    [ $rc -ne 255 ] && return $rc # reached the desktop
+  done
+  return 255
+}
+
+test_hosts() {
+  local h
+  for h in "${hosts[@]}"; do
+    if timeout 3 bash -c 'exec 3<>"/dev/tcp/$1/22"' _ "$h" 2>/dev/null; then
+      echo "  $h  reachable"
+    else
+      echo "  $h  no answer"
+    fi
+  done
+}
+
+# pick asks for an address number; it prints the index (from 0) or fails.
+pick() {
+  local n
+  read -r -p "$1 " n
+  [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le ${#hosts[@]} ] || return 1
+  echo $((n - 1))
+}
+
+# ask reads a user name or address; it fails on anything else.
+ask() {
+  local v
+  read -r -p "$1 " v
+  if [ -n "$v" ] && ! valid "$v"; then
+    echo "  not a valid name or address: $v" >&2
+    read -r -p "  enter to go on" >&2
+    return 1
+  fi
+  echo "$v"
+}
+
+settings() {
+  local c a i
+  while true; do
+    clear
+    echo "Konsole remote: connection settings"
+    echo
+    echo "  user: ${user:-(not set)}"
+    echo "  addresses, tried in order:"
+    for i in "${!hosts[@]}"; do echo "    $((i + 1))) ${hosts[$i]}"; done
+    [ ${#hosts[@]} -eq 0 ] && echo "    (none)"
+    echo
+    echo "  a      add address"
+    echo "  d      delete address"
+    echo "  f      move address first"
+    echo "  u      change user"
+    echo "  t      test addresses"
+    echo "  enter  save and connect"
+    echo
+    read -r -p "> " c
+    case "$c" in
+      a) a=$(ask "address (IP or host name):") && [ -n "$a" ] && hosts+=("$a") ;;
+      d) i=$(pick "delete which number?") && unset 'hosts[i]' && hosts=("${hosts[@]}") ;;
+      f) i=$(pick "move which number first?") &&
+           hosts=("${hosts[$i]}" "${hosts[@]:0:$i}" "${hosts[@]:$((i + 1))}") ;;
+      u) a=$(ask "user on the desktop:") && [ -n "$a" ] && user=$a ;;
+      t) echo; test_hosts; echo; read -r -p "enter to go on" ;;
+      "") if [ -z "$user" ] || [ ${#hosts[@]} -eq 0 ]; then
+            echo "  set the user and at least one address first"
+            read -r -p "  enter to go on"
+          else
+            save
+            return
+          fi ;;
+    esac
+  done
+}
+
+# after reaches the desktop failed or konsole-attach stopped: offer the way on.
+after() {
+  local c
+  read -r -p "enter) retry   s) settings   q) shell  > " c
+  case "$c" in
+    s) settings ;;
+    q) exit 1 ;;
+  esac
+}
+
+load
+if [ -z "$user" ] || [ ${#hosts[@]} -eq 0 ]; then settings; fi
+
+while true; do
+  connect
+  rc=$?
+  case $rc in
+    0) exit 0 ;;             # quit from konsole-attach
+    "$SETTINGS") settings ;; # "connection settings" from its menu
+    255) echo; echo "Can't reach the desktop at: ${hosts[*]}"; after ;;
+    *) echo; echo "konsole-attach stopped with exit status $rc (see its message above)."; after ;;
+  esac
+done
